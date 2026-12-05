@@ -1,38 +1,49 @@
-# Council (Antigravity Skill)
+# Skills
 
-An Antigravity-native adaptation of the **Council-v2** skill: a fixed-cost, 3-wave, 5-subagent orchestration pattern that produces a high-confidence answer at a fraction of an arena's cost.
+Personal collection of agent skills, built primarily for **Antigravity** and structured around the `skills/<name>/SKILL.md` standard.
 
-## How It Works
-
-1. **Brief (0 calls)**: The orchestrator writes a standalone `task.md` (plus `baseline.md` if beating a previous answer) into the conversation's scratch directory.
-2. **Wave 1 — 3 Proposers (3 parallel calls)**: Three independent proposers solve the same task through 3 distinct lenses (chosen from the 7-lens deck in [references/lenses.md](.agents/skills/council/references/lenses.md)), running real checks in isolated scratch folders.
-3. **Wave 2 — 1 Chair (1 call)**: Compares all three proposals point-by-point using **VETO** (requirement violation or factual error), **Majority**, **Dispute** (evidence-based tiebreak), and **Extras** (adopting non-conflicting single-proposal safeguards), enforcing *show, don't assert*.
-4. **Wave 3 — 1 Red-Team Verifier (1 call)**: Attacks the merged draft for bugs, silent failures, hand-waving, and dropped safeguards, verifies edge cases for real, and writes `final.md` and `verify.md`.
-
-## Installation & Usage
-
-- **Workspace skill** (already installed in this repo):
-  `.agents/skills/council/SKILL.md`
-- **Global skill** (available across all workspaces):
-  Copy `.agents/skills/council` to `~/.gemini/config/skills/council`.
-
-Invoke it by asking the agent to run a council on your task (e.g., *"Use the council skill to design..."*).
-
-## Structure
+## Repository Layout
 
 ```text
-.agents/skills/council/
-├── SKILL.md                 # Concise orchestrator instructions & YAML frontmatter
-└── references/
-    ├── lenses.md            # 7-lens deck and task-type default presets
-    └── prompts.md           # Role prompt templates (proposer, chair, verifier)
+skills/
+├── .gitignore
+├── README.md
+├── scripts/
+│   └── install.sh          # Symlink or copy skills into ~/.gemini/config/skills
+└── skills/
+    └── council/
+        ├── SKILL.md
+        └── references/
+            ├── lenses.md
+            └── prompts.md
 ```
 
-## Adaptations from Claude Council-v2
+## Available Skills
 
-| Claude Code (`Council-v2`) | Antigravity (`council`) |
-| --- | --- |
-| `.claude-plugin/plugin.json` + `skills/council/SKILL.md` | `.agents/skills/council/SKILL.md` with progressive disclosure into `references/` |
-| `$ARGUMENTS` prompt variable | Uses the triggering user request directly (or latest request + last answer as baseline) |
-| `Agent` tool (`subagent_type: general-purpose`) | `run_workflow` (`phase`, `parallel`, `agent` with `schema`, `workspace="inherit"`, 1x retry) with `define_subagent` (`EnableWriteTools: true`) + `invoke_subagent` reactive-wakeup fallback |
-| `.council/<timestamp>/` in repo + `.gitignore` edit | `<appDataDir>/brain/<conversation-id>/scratch/council/<timestamp>/` (keeps workspace clean) |
+| Skill | Description | Path |
+| --- | --- | --- |
+| `council` | 3-wave, 5-subagent council (3 parallel lens proposers, 1 chair, 1 red-team verifier) for high-confidence answers at fixed cost. | [skills/council/SKILL.md](./skills/council/SKILL.md) |
+
+## Installation
+
+### Global (all Antigravity workspaces on this machine)
+
+```bash
+./scripts/install.sh
+```
+
+This symlinks every skill in `skills/` into `~/.gemini/config/skills/` so updates pulled via `git pull` take effect immediately across all instances. Pass `--copy` to copy instead of symlink.
+
+### Per-Project
+
+Symlink or copy any skill folder into a project's `.agents/skills/` directory:
+
+```bash
+./scripts/install.sh /path/to/project/.agents/skills
+```
+
+## Adding a New Skill
+
+1. Create `skills/<skill-name>/SKILL.md` with YAML frontmatter (`name` and `description`).
+2. Keep `SKILL.md` concise; place large tables, prompt templates, or guides in `skills/<skill-name>/references/` and helper scripts in `skills/<skill-name>/scripts/`.
+3. Run `./scripts/install.sh` to expose the new skill globally.
