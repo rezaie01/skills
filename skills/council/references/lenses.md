@@ -1,7 +1,8 @@
 # Council Lens Deck
 
-Pick 3 lenses that will produce genuinely different approaches for the task,
-focusing on what is most likely to go wrong.
+Pick 3 orthogonal lenses that will produce genuinely different approaches for
+the task, targeting what is most likely to go wrong. Avoid picking 3 variants
+of the same angle so proposers do not anchor on the same blind spots.
 
 | Lens | How it works |
 | --- | --- |
@@ -19,3 +20,11 @@ focusing on what is most likely to go wrong.
 - **Math / logic**: Direct expert, Independent method, Builder/tester
 - **Writing / creative**: Reader first, Constraint first, Direct expert
 - **Decisions / design**: Adversary first, Minimal, Direct expert
+- **UI / visual**: Reader first, Builder/tester, Minimal (set `ui_task: yes`)
+
+## Optional Model Diversity
+
+By default, all 3 proposers use `model="inherit"`. For high-stakes or
+ambiguity-heavy tasks where single-model blind spots are a risk, assign
+distinct tiers across the 3 proposers in `run_workflow` (e.g., `"pro"`,
+`"inherit"`, `"flash"`), subject to quota availability.
