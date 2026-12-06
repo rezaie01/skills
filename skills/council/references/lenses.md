@@ -24,7 +24,10 @@ of the same angle so proposers do not anchor on the same blind spots.
 
 ## Optional Model Diversity
 
-By default, all 3 proposers use `model="inherit"`. For high-stakes or
-ambiguity-heavy tasks where single-model blind spots are a risk, assign
-distinct tiers across the 3 proposers in `run_workflow` (e.g., `"pro"`,
-`"inherit"`, `"flash"`), subject to quota availability.
+By default, all 3 proposers use the `"default"` tier (inheriting the active
+session's model). For high-stakes or ambiguity-heavy tasks where single-model
+blind spots are a risk, assign distinct abstract capability tiers across the 3
+proposers (`"strong"`, `"default"`, `"fast"`), mapped by the active runtime
+adapter and subject to quota availability. If the active runtime does not
+support per-subagent model selection, keep all 3 on `"default"` and rely on
+lens orthogonality.
