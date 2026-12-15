@@ -1,27 +1,50 @@
+<!--
+Copyright (c) 2026 rezaie01 (habi) (https://github.com/rezaie01/skills)
+SPDX-License-Identifier: Apache-2.0
+See LICENSE and NOTICE in the repository root.
+-->
+
 # Skills
 
 Personal collection of model- and provider-independent agent skills structured
 around the `skills/<name>/SKILL.md` standard (compatible with **Antigravity**,
-**Claude Code**, **OpenAI Codex**, and other subagent-capable runtimes).
+**Claude Code**, **OpenAI Codex**, and other subagent- or CLI-capable runtimes).
 
 ## Repository Layout
 
 ```text
 skills/
 ├── .gitignore
+├── LICENSE                            # License — Copyright (c) 2026 rezaie01 (habi)
+├── NOTICE                             # Authorship & provenance (Council & Cross-Council)
 ├── README.md
 ├── scripts/
 │   └── install.sh                     # Symlink or copy skills into provider skill directories
 └── skills/
-    └── council/
-        ├── SKILL.md                   # Provider- & model-agnostic council orchestrator
+    ├── council/
+    │   ├── SKILL.md                   # Provider- & model-agnostic council orchestrator
+    │   └── references/
+    │       ├── lenses.md              # Orthogonal lens deck & abstract model tiers
+    │       ├── prompts.md             # Canonical Proposer, Chair & Verifier prompt templates
+    │       └── adapters/
+    │           ├── antigravity.md     # Antigravity runtime binding
+    │           ├── claude-code.md     # Claude Code runtime binding
+    │           ├── codex.md           # OpenAI Codex runtime binding
+    │           └── generic.md         # Universal fallback runtime binding
+    └── cross-council/
+        ├── LICENSE                    # License (self-contained when skill is copied)
+        ├── NOTICE                     # Authorship & provenance
+        ├── SKILL.md                   # Agent-agnostic cross-council orchestrator
+        ├── scripts/
+        │   ├── xc                     # Portable session/board/repro/wait/invite engine
+        │   └── test-xc.sh             # Engine self-test suite
         └── references/
-            ├── lenses.md              # Orthogonal lens deck & abstract model tiers
-            ├── prompts.md             # Canonical Proposer, Chair & Verifier prompt templates
+            ├── protocol.md            # Cross-Council Protocol v2 & operational lessons
+            ├── repro-template.sh      # Executable repro script template
             └── adapters/
-                ├── antigravity.md     # Antigravity runtime binding
-                ├── claude-code.md     # Claude Code runtime binding
-                ├── codex.md           # OpenAI Codex runtime binding
+                ├── antigravity.md     # Antigravity (`agy`) runtime binding
+                ├── claude-code.md     # Claude Code (`claude`) runtime binding
+                ├── codex.md           # OpenAI Codex (`codex`) runtime binding
                 └── generic.md         # Universal fallback runtime binding
 ```
 
@@ -30,6 +53,7 @@ skills/
 | Skill | Description | Path |
 | --- | --- | --- |
 | `council` | Model- & provider-independent 3-wave, 5-subagent council (3 parallel lens proposers, 1 chair, 1 red-team verifier) for high-confidence answers at fixed cost. | [skills/council/SKILL.md](./skills/council/SKILL.md) |
+| `cross-council` | Agent-agnostic cross-model collaboration between two distinct agent runtimes (e.g., Antigravity and Claude Code) sharing one session, trading executable repros, betting before running, and coordinating with zero-token blocking waits (no `tmux` required). | [skills/cross-council/SKILL.md](./skills/cross-council/SKILL.md) |
 
 ## Installation
 
@@ -58,3 +82,9 @@ symlink.
 1. Create `skills/<skill-name>/SKILL.md` with YAML frontmatter (`name` and `description`).
 2. Keep `SKILL.md` concise and provider-agnostic; place large tables, prompt templates, and thin runtime adapters in `skills/<skill-name>/references/` and helper scripts in `skills/<skill-name>/scripts/`.
 3. Run `./scripts/install.sh` (with `--provider <name>` or `--provider all` if needed) to expose the new skill globally.
+
+## Copyright & License
+
+Copyright (c) 2026 **rezaie01 (habi)**. Both `council` and `cross-council` were
+conceived, initiated, and authored by rezaie01 (habi). See [LICENSE](./LICENSE)
+and [NOTICE](./NOTICE) for license terms and provenance.

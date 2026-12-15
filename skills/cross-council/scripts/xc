@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# xc — shared desk for a cross-council: two (or more) different agents, one target,
+# executable repros instead of essays, and no model turn ever spent on waiting.
+#
+# Copyright (c) 2026 rezaie01 (habi).
+# SPDX-License-Identifier: Apache-2.0
+# Cross-council and its predecessor council are habi's ideas and work; see LICENSE and NOTICE.
+#
+# Usage: xc <command> [args]            (session = $XC_SESSION, else nearest .xc/current upwards)
+#   init [dir] [--title T] [--new]     new session (default ./.xc/<timestamp>), prints its path;
+#                                      exit 4 + path when an open session exists here (join it instead)
+#   join [session_dir] <who>           register and catch up in one call: brief, board, whole log
+#   invite <who> [--print]             start the peer headless from a command template (env XC_PEER_<WHO>,
+#                                      else <session>/peers.conf line "<who>=<cmd>"; placeholders {prompt}
+#                                      {session} {workdir} {peer}), or print the line the user pastes into the peer
+#   add "<task>"                       put a task on the board, prints its id
+#   take <who> [id]                    claim a task (atomic); without id: first one tagged [<who>], else any
+#   done <who> <id>                    finish a claimed task
+#   say <who> "<text>"                 message the others (warns if you have unread messages: no crossing)
+#   read <who>                         print unread messages now, never blocks
+#   wait <who> [seconds]               block in the shell (0 model tokens) until someone else writes; exit 3 = timeout
+#   bet <who> <repro> <target> pass|fail     predict before running
+#   run [-j N] <name>=<dir> [...]      every repro x every target in parallel; matrix, wrong bets, never-red repros;
+#                                      exit 0/1 = last target (put the candidate last) green/red, 2 = a repro is broken
+#   ready <who>                        sign off; prints who is still missing
+#   status                             board, peers, sign-offs, last messages
+# Repro = <session>/repros/<name>.sh, gets $TARGET (read only), $WORK (private), $XC_TIMEOUT_BIN.
+#   exit 0 = correct, 1 = defect shown, anything else = the repro itself is broken.
+set -u
+VERSION=2.0.0
+die() { echo "xc: $*" >&2; exit 2; }
+now() { date +%H:%M:%S; }
+abspath() { (cd "$1" 2>/dev/null && pwd -P); }
+SELF=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
+
+# Portable timeout: GNU timeout, Homebrew gtimeout, else perl alarm (macOS ships perl).
+timeout_bin() {
+  if command -v timeout >/dev/null 2>&1; then command -v timeout
+  elif command -v gtimeout >/dev/null 2>&1; then command -v gtimeout
+  else
+    local shim=${TMPDIR:-/tmp}/xc-timeout-$$
+    printf '#!/usr/bin/env perl\n$t=shift; $p=fork; if(!$p){exec @ARGV or exit 127}\n$SIG{ALRM}=sub{kill "TERM",$p; sleep 1; kill "KILL",$p; exit 124}; alarm $t; waitpid $p,0; exit($?>>8)\n' > "$shim"
+    chmod +x "$shim"; echo "$shim"
+  fi
+}
+
+find_session() {
+  if [ -n "${XC_SESSION:-}" ]; then S=$XC_SESSION; else
+    local d=$PWD
+    while [ "$d" != "/" ] && [ ! -f "$d/.xc/current" ]; do d=$(dirname "$d"); done
+    [ -f "$d/.xc/current" ] || die "no session here: run 'xc init' or set XC_SESSION"
+    S=$(cat "$d/.xc/current")
+  fi
+  [ -d "$S/board" ] || die "not a session: $S"
+}
+who() { case ${1:-} in ''|*[!a-z0-9_-]*) die "name must be lowercase letters/digits" ;; esac; }
+log() { printf '%s %s: %s\n' "$(now)" "$1" "$(printf '%s' "$2" | tr '\n' ' ')" >> "$S/log.txt"; }
+lines() { wc -l < "$S/log.txt" | tr -d ' '; }
+unread() { # $1=who: lines after .seen by others
+  local seen; seen=$(cat "$S/seen/$1" 2>/dev/null || echo 0)
+  sed -n "$((seen + 1)),\$p" "$S/log.txt" | grep -vE "^[0-9:]+ $1: " || true
+}
+mark_seen() { lines > "$S/seen/$1"; }
+
+cmd=${1:-help}; shift || true
+case $cmd in
+init)
+  dir=""; title="cross-council"; new=0
+  while [ $# -gt 0 ]; do case $1 in --title) title=${2:-}; shift 2 ;; --new) new=1; shift ;; *) dir=$1; shift ;; esac; done
+  # The user may have sent the same message to every agent: the first init wins, the others join it.
+  if [ -z "$dir" ] && [ $new -eq 0 ] && [ -f .xc/current ]; then
+    cur=$(cat .xc/current)
+    if [ -d "$cur/board" ] && [ -z "$(ls "$cur/ready" 2>/dev/null)" ]; then echo "$cur"; echo "xc: open session exists, join it (xc init --new for another)" >&2; exit 4; fi
+  fi
+  if [ -z "$dir" ]; then # unique even for two inits in the same second
+    mkdir -p .xc; base=./.xc/$(date +%Y%m%d-%H%M%S); dir=$base; i=1
+    while ! mkdir "$dir" 2>/dev/null; do i=$((i + 1)); dir=$base-$i; done
+  elif ! { mkdir -p "$(dirname "$dir")" && mkdir "$dir" 2>/dev/null; }; then
+    [ -d "$dir/board" ] && { abspath "$dir"; echo "xc: session exists, join it" >&2; exit 4; }
+  fi
+  mkdir -p "$dir"/board "$dir"/doing "$dir"/finished "$dir"/bets "$dir"/seen "$dir"/repros "$dir"/peers "$dir"/ready "$dir"/ids || die "cannot create $dir"
+  S=$(abspath "$dir"); touch "$S/log.txt"
+  [ -f "$S/BRIEF.md" ] || printf '# %s\n\n## Request (user'"'"'s words)\n\n## Requirements (one checkable line each: R1, R2, ...)\n\n## Targets\nbaseline=<dir, read only>  candidate=<dir, shared>\n' "$title" > "$S/BRIEF.md"
+  # .xc/current beside the session's parent makes every later call from the project find it.
+  base=$(dirname "$S"); [ "$(basename "$base")" = ".xc" ] && echo "$S" > "$base/current"
+  echo "$S" ;;
+help|-h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = help ] && exit 0 ;;
+version) echo "xc $VERSION" ;;
+*) [ "$cmd" = join ] && [ $# -ge 2 ] && [ -d "$1/board" ] && { XC_SESSION=$(abspath "$1"); shift; }
+  find_session
+case $cmd in
+join) who "${1:-}"; touch "$S/peers/$1.joined"
+  echo "== session $S"; echo "== BRIEF"; cat "$S/BRIEF.md"; echo; echo "== BOARD"; "$SELF" status | sed -n '1,/^-- last/p' | sed '$d'
+  echo "== LOG"; cat "$S/log.txt"; mark_seen "$1"; log "$1" "joined" ;;
+invite) who "${1:-}"; p=$1; up=$(printf '%s' "$p" | tr 'a-z-' 'A-Z_')
+  line="Use the cross-council skill: join session $S as $p. Start with: $SELF join $S $p"
+  eval "tmpl=\${XC_PEER_$up:-}"
+  [ -n "$tmpl" ] || tmpl=$(sed -n "s/^$p=//p" "$S/peers.conf" 2>/dev/null | head -1)
+  if [ "${2:-}" = "--print" ] || [ -z "$tmpl" ]; then
+    echo "Paste this into $p's chat:"; echo "  $line"; exit 0; fi
+  # {prompt} -> the join line, shell-quoted; the peer runs headless and blocks on 'xc wait' itself.
+  # Pure bash substitution (quoted replacements): '&', '|', '\' and spaces in paths stay literal.
+  sq="'\\''"; q="'${line//\'/$sq}'"
+  wd=$(dirname "$S"); [ "$(basename "$wd")" = ".xc" ] && wd=$(dirname "$wd")
+  full=${tmpl//\{prompt\}/"$q"}; full=${full//\{session\}/"$S"}; full=${full//\{workdir\}/"$wd"}; full=${full//\{peer\}/"$p"}
+  ( cd "$wd" && XC_SESSION=$S nohup sh -c "$full" > "$S/peers/$p.out" 2>&1 & echo $! > "$S/peers/$p.pid" )
+  log "${XC_ME:-host}" "invited $p (pid $(cat "$S/peers/$p.pid"), output $S/peers/$p.out)"; echo "started $p, pid $(cat "$S/peers/$p.pid")" ;;
+add) [ -n "${1:-}" ] || die "task text missing"
+  n=1; while ! mkdir "$S/ids/$(printf %03d $n)" 2>/dev/null; do n=$((n + 1)); done
+  id=$(printf %03d $n); printf '%s\n' "$1" > "$S/board/$id"; echo "$id" ;;
+take) who "${1:-}"; me=$1
+  try() { mv "$S/board/$1" "$S/doing/$1.$me" 2>/dev/null || return 1
+    log "$me" "took $1: $(cat "$S/doing/$1.$me")"; echo "$1 $(cat "$S/doing/$1.$me")"; exit 0; }
+  if [ -n "${2:-}" ]; then try "$2" || die "task $2 is not open"; fi
+  for f in "$S"/board/*; do [ -e "$f" ] || break; grep -q "^\[$me\]" "$f" && try "${f##*/}"; done
+  for f in "$S"/board/*; do [ -e "$f" ] || break; grep -qE '^\[[a-z0-9_-]+\]' "$f" || try "${f##*/}"; done
+  echo "nothing open for $me"; exit 3 ;;
+done) who "${1:-}"; mv "$S/doing/${2:-}.$1" "$S/finished/${2:-}.$1" 2>/dev/null || die "$1 does not hold task ${2:-}"
+  log "$1" "finished $2: $(cat "$S/finished/$2.$1")" ;;
+say) who "${1:-}"; [ -n "${2:-}" ] || die "text missing"
+  u=$(unread "$1"); [ -n "$u" ] && { echo "xc: note, you had unread messages (shown below; consider them in your next say):" >&2; echo "$u" >&2; }
+  log "$1" "$2"; mark_seen "$1" ;;
+read) who "${1:-}"; unread "$1"; mark_seen "$1" ;;
+wait) who "${1:-}"; me=$1; end=$((SECONDS + ${2:-1800}))
+  while :; do u=$(unread "$me"); [ -n "$u" ] && { echo "$u"; mark_seen "$me"; exit 0; }
+    [ $SECONDS -lt $end ] || { echo "timeout"; exit 3; }
+    if command -v inotifywait >/dev/null 2>&1; then inotifywait -qq -t "$((end - SECONDS > 0 ? end - SECONDS : 1))" -e modify,close_write "$S/log.txt" >/dev/null 2>&1 || sleep 1
+    else sleep 1; fi
+  done ;;
+bet) who "${1:-}"; case ${4:-} in pass|fail) ;; *) die "bet pass or fail" ;; esac
+  [ -e "$S/repros/$2.sh" ] || die "no repro $2"; echo "$4" > "$S/bets/$2.$3.$1" ;;
+_cell) # internal: one repro x one target -> result file
+  r=$1 T=$2 dir=$3 out=$4; W=$(mktemp -d "${TMPDIR:-/tmp}/xc-work.XXXXXX")
+  ( export TARGET=$dir WORK=$W XC_TIMEOUT_BIN=$TO; [ -f "$dir.xc.env" ] && . "$dir.xc.env"; cd "$W" && "$TO" "${XC_TIMEOUT:-120}" bash "$S/repros/$r.sh" ) > "$W.out" 2>&1 </dev/null; c=$?
+  printf '%s\n' "$c" > "$out"; tail -1 "$W.out" | cut -c1-90 >> "$out"; rm -rf "$W" "$W.out" ;;
+run) jobs=4; [ "${1:-}" = "-j" ] && { jobs=${2:-4}; shift 2; }
+  [ $# -gt 0 ] || die "no target (name=dir)"
+  for t in "$@"; do [ -d "${t#*=}" ] || die "no folder ${t#*=}"; done
+  ls "$S"/repros/*.sh >/dev/null 2>&1 || die "no repros in $S/repros"
+  TO=$(timeout_bin); export TO S; res=$(mktemp -d "${TMPDIR:-/tmp}/xc-run.XXXXXX")
+  for r in "$S"/repros/*.sh; do n=$(basename "$r" .sh)
+    for t in "$@"; do printf '%s\0%s\0%s\0%s\0' "$n" "${t%%=*}" "$(abspath "${t#*=}")" "$res/$n.${t%%=*}"; done; done |
+    xargs -0 -n 4 -P "$jobs" "$SELF" _cell
+  # Exit: 0 = last target (the candidate) all green, 1 = it has a red repro, 2 = some repro is broken.
+  bad=0; for last in "$@"; do :; done; printf '%-34s' repro; for t in "$@"; do printf ' %-12s' "${t%%=*}"; done; echo
+  for r in "$S"/repros/*.sh; do n=$(basename "$r" .sh); fails=0; note=""; printf '%-34s' "$n"
+    for t in "$@"; do T=${t%%=*}; c=$(sed -n 1p "$res/$n.$T" 2>/dev/null || echo 99)
+      case $c in 0) v=pass ;; 1) v=fail; fails=$((fails + 1)); [ "$t" = "$last" ] && [ $bad -eq 0 ] && bad=1 ;;
+        *) v="BROKEN($c)"; bad=2; note="$note [$T: $(sed -n 2p "$res/$n.$T")]" ;; esac
+      printf ' %-12s' "$v"
+      for b in "$S"/bets/"$n.$T".*; do [ -e "$b" ] && [ "$(cat "$b")" != "$v" ] && note="$note <- ${b##*.} bet $(cat "$b")"; done
+    done
+    [ $fails -eq 0 ] && [ $# -gt 1 ] && note="$note (never red: does it test anything?)"
+    echo "$note"; done
+  rm -rf "$res"; case $TO in */xc-timeout-*) rm -f "$TO" ;; esac; exit $bad ;;
+ready) who "${1:-}"; touch "$S/ready/$1"; log "$1" "READY"
+  missing=""; for p in "$S"/peers/*.joined; do [ -e "$p" ] || continue; w=$(basename "$p" .joined); [ -e "$S/ready/$w" ] || missing="$missing $w"; done
+  [ -n "$missing" ] && echo "waiting for:$missing" || echo "all joined peers are READY" ;;
+status) for d in board doing finished; do echo "$d: $(ls "$S/$d" | wc -l | tr -d ' ')"; for f in "$S/$d"/*; do [ -e "$f" ] && echo "  ${f##*/} $(cat "$f")"; done; done
+  printf 'peers:'; for p in "$S"/peers/*.joined; do [ -e "$p" ] && printf ' %s%s' "$(basename "$p" .joined)" "$([ -e "$S/ready/$(basename "$p" .joined)" ] && echo '(READY)')"; done; echo
+  echo "-- last messages"; tail -5 "$S/log.txt" ;;
+*) die "unknown command '$cmd' (xc help)" ;;
+esac ;;
+esac

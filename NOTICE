@@ -1,0 +1,20 @@
+NOTICE
+
+Copyright (c) 2026 rezaie01 (habi) (https://github.com/rezaie01/skills)
+
+This repository contains original agent skills conceived, initiated, and
+authored by rezaie01 (habi):
+
+- Council (`skills/council/`): Multi-perspective 3-wave, 5-subagent council
+  architecture developed from rezaie01's original idea and time.
+- Cross-Council (`skills/cross-council/`): Agent-agnostic cross-model
+  collaboration skill and `xc` coordination engine, initiated directly from
+  Council and developed from rezaie01's original concept and direction.
+
+All copyright and authorship in the design, protocol, documentation, and
+accompanying tooling belong to rezaie01 (habi). AI coding assistants were used
+only as implementation tools under the author's direction.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Under section 4(d) of that license, anyone who redistributes this work or a
+derivative of it must include a readable copy of this NOTICE file.

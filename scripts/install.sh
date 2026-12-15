@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 rezaie01 (habi) (https://github.com/rezaie01/skills)
+# SPDX-License-Identifier: Apache-2.0
+# See LICENSE and NOTICE in the repository root.
 set -euo pipefail
 
 # Install all skills from ./skills/ into a provider's skills directory
@@ -34,7 +37,7 @@ while [ "$#" -gt 0 ]; do
       shift 2
       ;;
     -h|--help)
-      sed -n '4,14p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '7,17p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -*)
@@ -103,7 +106,7 @@ install_to_target() {
     fi
 
     if [ "$MODE" = "copy" ]; then
-      cp -r "${skill_dir%/}" "$dest"
+      cp -Rp "${skill_dir%/}" "$dest"
       echo "Copied ${skill_name} -> ${dest}"
     else
       ln -s "${skill_dir%/}" "$dest"
