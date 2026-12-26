@@ -57,7 +57,7 @@ skills/
 | --- | --- | --- |
 | `council` | Model- & provider-independent 3-wave, 5-subagent council (3 parallel lens proposers, 1 chair, 1 red-team verifier) for high-confidence answers at fixed cost. | [skills/council/SKILL.md](./skills/council/SKILL.md) |
 | `cross-council` | Agent-agnostic cross-model collaboration between two distinct agent runtimes (e.g., Antigravity and Claude Code) sharing one session, trading executable repros, betting before running, and coordinating with zero-token blocking waits (no `tmux` required). | [skills/cross-council/SKILL.md](./skills/cross-council/SKILL.md) |
-| `handoff` | Ends a session with a one-page Markdown handoff (goal, next step, verified vs. unverified, open items) that the next session in any runtime can continue from; `/handoff resume` picks up the latest one and checks it against the repository with `state.sh`. | [skills/handoff/SKILL.md](./skills/handoff/SKILL.md) |
+| `handoff` | Ends a session with a one-page Markdown handoff (goal, next step, verified vs. unverified, open items) that the next session in any runtime can continue from; "handoff resume" (`/handoff` or `$handoff`, depending on the runtime) picks up the latest one and checks it against the repository with `state.sh`; the same handoff store serves every runtime. | [skills/handoff/SKILL.md](./skills/handoff/SKILL.md) |
 
 ## Installation
 
