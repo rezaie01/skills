@@ -10,6 +10,8 @@ authored by rezaie01 (habi):
 - Cross-Council (`skills/cross-council/`): Agent-agnostic cross-model
   collaboration skill and `xc` coordination engine, initiated directly from
   Council and developed from rezaie01's original concept and direction.
+- Handoff (`skills/handoff/`): Runtime-independent one-page session handoff
+  and its `state.sh` helper, developed from rezaie01's original concept.
 
 All copyright and authorship in the design, protocol, documentation, and
 accompanying tooling belong to rezaie01 (habi). AI coding assistants were used

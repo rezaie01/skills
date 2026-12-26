@@ -16,7 +16,7 @@ around the `skills/<name>/SKILL.md` standard (compatible with **Antigravity**,
 skills/
 ├── .gitignore
 ├── LICENSE                            # License — Copyright (c) 2026 rezaie01 (habi)
-├── NOTICE                             # Authorship & provenance (Council & Cross-Council)
+├── NOTICE                             # Authorship & provenance (Council, Cross-Council, Handoff)
 ├── README.md
 ├── scripts/
 │   └── install.sh                     # Symlink or copy skills into provider skill directories
@@ -31,21 +31,24 @@ skills/
     │           ├── claude-code.md     # Claude Code runtime binding
     │           ├── codex.md           # OpenAI Codex runtime binding
     │           └── generic.md         # Universal fallback runtime binding
-    └── cross-council/
-        ├── LICENSE                    # License (self-contained when skill is copied)
-        ├── NOTICE                     # Authorship & provenance
-        ├── SKILL.md                   # Agent-agnostic cross-council orchestrator
-        ├── scripts/
-        │   ├── xc                     # Portable session/board/repro/wait/invite engine
-        │   └── test-xc.sh             # Engine self-test suite
-        └── references/
-            ├── protocol.md            # Cross-Council Protocol v2 & operational lessons
-            ├── repro-template.sh      # Executable repro script template
-            └── adapters/
-                ├── antigravity.md     # Antigravity (`agy`) runtime binding
-                ├── claude-code.md     # Claude Code (`claude`) runtime binding
-                ├── codex.md           # OpenAI Codex (`codex`) runtime binding
-                └── generic.md         # Universal fallback runtime binding
+    ├── cross-council/
+    │   ├── LICENSE                    # License (self-contained when skill is copied)
+    │   ├── NOTICE                     # Authorship & provenance
+    │   ├── SKILL.md                   # Agent-agnostic cross-council orchestrator
+    │   ├── scripts/
+    │   │   ├── xc                     # Portable session/board/repro/wait/invite engine
+    │   │   └── test-xc.sh             # Engine self-test suite
+    │   └── references/
+    │       ├── protocol.md            # Cross-Council Protocol v2 & operational lessons
+    │       ├── repro-template.sh      # Executable repro script template
+    │       └── adapters/
+    │           ├── antigravity.md     # Antigravity (`agy`) runtime binding
+    │           ├── claude-code.md     # Claude Code (`claude`) runtime binding
+    │           ├── codex.md           # OpenAI Codex (`codex`) runtime binding
+    │           └── generic.md         # Universal fallback runtime binding
+    └── handoff/
+        ├── SKILL.md                   # One-page session handoff: write and resume
+        └── state.sh                   # Prints repository facts (branch, commits, changes)
 ```
 
 ## Available Skills
@@ -54,6 +57,7 @@ skills/
 | --- | --- | --- |
 | `council` | Model- & provider-independent 3-wave, 5-subagent council (3 parallel lens proposers, 1 chair, 1 red-team verifier) for high-confidence answers at fixed cost. | [skills/council/SKILL.md](./skills/council/SKILL.md) |
 | `cross-council` | Agent-agnostic cross-model collaboration between two distinct agent runtimes (e.g., Antigravity and Claude Code) sharing one session, trading executable repros, betting before running, and coordinating with zero-token blocking waits (no `tmux` required). | [skills/cross-council/SKILL.md](./skills/cross-council/SKILL.md) |
+| `handoff` | Ends a session with a one-page Markdown handoff (goal, next step, verified vs. unverified, open items) that the next session in any runtime can continue from; `/handoff resume` picks up the latest one and checks it against the repository with `state.sh`. | [skills/handoff/SKILL.md](./skills/handoff/SKILL.md) |
 
 ## Installation
 
@@ -85,6 +89,6 @@ symlink.
 
 ## Copyright & License
 
-Copyright (c) 2026 **rezaie01 (habi)**. Both `council` and `cross-council` were
-conceived, initiated, and authored by rezaie01 (habi). See [LICENSE](./LICENSE)
+Copyright (c) 2026 **rezaie01 (habi)**. `council`, `cross-council` and `handoff`
+were conceived, initiated, and authored by rezaie01 (habi). See [LICENSE](./LICENSE)
 and [NOTICE](./NOTICE) for license terms and provenance.
