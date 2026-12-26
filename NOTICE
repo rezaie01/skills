@@ -5,6 +5,9 @@ Copyright (c) 2026 rezaie01 (habi) (https://github.com/rezaie01/skills)
 This repository contains original agent skills conceived, initiated, and
 authored by rezaie01 (habi):
 
+- Arch-Review (`skills/arch-review/`): Provider-agnostic architectural, design,
+  and concept review skill with target-specific guideline and micro-review
+  checklist generation, developed from rezaie01's original concept.
 - Council (`skills/council/`): Multi-perspective 3-wave, 5-subagent council
   architecture developed from rezaie01's original idea and time.
 - Cross-Council (`skills/cross-council/`): Agent-agnostic cross-model
