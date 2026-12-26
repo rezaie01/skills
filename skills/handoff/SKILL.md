@@ -1,11 +1,14 @@
 ---
 name: handoff
 description: Ends a session with a one-page handoff that the next session (any agent, any runtime) can continue from, or picks one up. Use when the user asks for a handoff/handover/Übergabe (or invokes it directly with /handoff or $handoff, depending on the runtime), or says they want to continue in a new session. "handoff resume" picks up the latest one.
+argument-hint: "topic, or what the next session is for (or resume [topic])"
 ---
 
 <!--
 Copyright (c) 2026 rezaie01 (habi). See LICENSE and NOTICE in the repository root.
 SPDX-License-Identifier: Apache-2.0
+Selected ideas (freshness header, suggested skills, argument-hint) inspired by
+Matt Pocock's MIT-licensed handoff skill.
 -->
 
 # Handoff
@@ -24,14 +27,15 @@ docs/agent/), follow that one and write no second handoff.
   the `SKILL.md` they loaded. If yours does not and you cannot find it, use `git status`,
   `git log -5` and `git rev-list --count @{u}..` instead.
 
-## Writing (`handoff [topic]`)
+## Writing (`handoff [topic or focus]`)
 
 1. Finish or stop the current step. Start nothing new. Wait for or name anything still
    running in the background.
 2. Run `sh "<this skill's folder>/state.sh"` in the repository. Use its output, not your
    memory, for branch, commits and uncommitted files. Check every path you are going to name.
-3. Write `<store>/<repo>/<YYYY-MM-DD>-<topic>.md` with the template below. One file per topic;
-   if the session had several unrelated ones, keep only what is still open.
+3. Write `<store>/<repo>/<YYYY-MM-DD>-<topic>.md` with the template below. Treat any argument
+   as the topic or focus of the next session: tailor the page to it, especially **Next step**,
+   and derive `<topic>` from it. One file per topic; drop what is already closed.
 4. Read it once as someone who knows nothing: could they do the next step with only this
    page? Cut whatever does not help with that. Aim for one page, at most 60 lines.
 5. Lasting rules belong in the runtime's memory, if it has one, or in the project's own
@@ -40,13 +44,15 @@ docs/agent/), follow that one and write no second handoff.
    into the new session (in any runtime):
    `Read <path> and continue with the next step.`
 
-Never write into the repository, commit or push for a handoff. No passwords, tokens or
-contents of private files.
+Never write into the repository, commit or push for a handoff. Omit passwords, tokens,
+contents of private files and personal data (e-mail, names of private people, addresses).
 
 ### Template (leave out empty sections)
 
     # Handoff: <topic>
-    <date>, repository <path>, branch <branch> at <commit>
+    Written <date and time>, repository <path>, branch <branch> at <commit>.
+    Every statement below was true then and may have changed. Check branches, PRs, issues
+    and running work before acting.
 
     ## Goal
     What the user wants in the end, in their words where possible.
@@ -66,6 +72,8 @@ contents of private files.
     What was tried and why it does not work.
     ## Where things are
     Paths and commands. Mark temporary files that may disappear.
+    ## Suggested skills
+    Skills or tools the next agent should load, by skill name (no runtime tool names).
 
 ## Resuming (`handoff resume [topic]`)
 
