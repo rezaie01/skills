@@ -23,4 +23,5 @@ Before committing or pushing any skill addition or modification:
 2. Manually check for semantic lock-in that regexes cannot catch (hardcoded slash commands, model names, or provider-specific workflow assumptions outside `references/adapters/`).
 3. If a proposed change or skill introduces provider lock-in, **raise the issue and do not push it**.
 4. Run the relevant maintainer tests in `tests/` (for example `./tests/test-arch-review.sh`).
-5. Keep commits strictly free of private paths, usernames, hostnames, emails, tokens, and session-only artifacts.
+5. Before pushing, inspect commit metadata and messages with `git log --format='%an %ae %cn %ce%n%B' <upstream>..HEAD` to ensure zero private emails or unintended disclosures.
+6. Keep commits strictly free of private paths, usernames, hostnames, emails, tokens, and session-only artifacts.

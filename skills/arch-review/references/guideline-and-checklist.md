@@ -15,11 +15,13 @@ Accept **either**:
 - Phase 3 verdicts from the current session ratified by the user (every `Must` and `Disputed` item explicitly accepted or overridden), **or**
 - A path to a saved Phase 3 report whose header reads `Ratified` (if `Unratified`, walk through every `Must` and `Disputed` item with the user and update its status to `Ratified` before finalizing).
 
-Never commit unresolved security vulnerabilities, exploit steps, or secret
-locations into a repository guideline. Track open security gaps privately
-until resolved, referencing them only at a high level once fixed. Show every
-`*Check:*` command derived from repository docs or configs for user approval
-before running or embedding it.
+Never commit unresolved security vulnerabilities, exploit steps, secret values,
+or secret locations into a repository guideline. Omit invariants, checks, and
+`Don't apply` reasons that reveal an open/unresolved vulnerability; list those
+omissions to the user in the session only. Use target-relative paths and
+placeholder-only personal/host identifiers (no real home paths, usernames,
+hostnames, IPs, or emails). Show every `*Check:*` command derived from
+repository docs or configs for user approval before running or embedding it.
 
 ## Single-Document Template
 
@@ -59,6 +61,6 @@ Ask before writing the guideline file or editing any existing repository file
 
 ## Completion Check
 
-- Every `INV-##` maps back to a ratified `Must` or `Should` finding (no generic textbook filler).
+- Every `INV-##` maps back to a `Must` or `Should` finding from a ratified report (no generic textbook filler).
 - Micro-Review Checklist is ≤20 lines and includes at least one concrete `"Reassess this guideline when the diff:"` trigger.
-- Zero open/unpatched vulnerabilities or secret values appear in the output.
+- Zero open/unpatched vulnerabilities, secret values, secret locations, or personal/host identifiers appear in the output.

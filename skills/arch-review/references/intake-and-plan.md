@@ -20,7 +20,7 @@ Use this reference during Phase 2 after completing shallow read-only recon (Phas
 - `is consumed by an agent`: an automated agent reads it as instructions or calls it.
 - `exists only as design`: nothing is built yet.
 
-**Scoping rule:** Triggers are OR-combined and only **nominate** an aspect (`always` nominates it for every target). Then answer the diagnostic question's condition: mark `In-Scope` if the condition holds (or, for an unconditional question, if the answer could affect the target); otherwise mark `Don't apply` with a one-line reason. `exists only as design` never nominates by itself — it changes what counts as evidence (`specified`). Evidence discovered later can reopen a `Don't apply`. Flaws outside `A01`–`A20` are recorded as `X`.
+**Scoping rule:** Triggers are OR-combined and only **nominate** an aspect (`always` nominates it for every target). Then answer the diagnostic question's condition: mark `In-Scope` if the condition holds (unconditional questions `A01` and `A20` are always `In-Scope`); otherwise mark `Don't apply` with a one-line reason. `exists only as design` never nominates by itself — it changes what counts as evidence (`User-asserted` / `Unknown` for design silence). Evidence discovered later can reopen a `Don't apply`. Flaws outside `A01`–`A20` are tagged `X`.
 
 | ID | Aspect | Diagnostic Question | Trait Triggers |
 | --- | --- | --- | --- |
@@ -34,13 +34,13 @@ Use this reference during Phase 2 after completing shallow read-only recon (Phas
 | A08 | Reliability | Where wrong, lost, or duplicated results matter, do operations stay correct under repetition, concurrency, and interruption? | `runs continuously`, `holds persistent state` |
 | A09 | Scalability | Where load, data, or users can grow, which design decision caps growth first, and is that cap within reach during the expected lifetime? | `runs continuously`, `has external consumers`, `holds persistent state` |
 | A10 | Testing | Where a regression would be costly, can the risky behaviors be verified repeatably before they reach use? | `always` |
-| A11 | Observability | Where it can fail out of sight, can someone learn that it failed and why from what it records or reports? | `runs continuously` |
+| A11 | Observability | Where it can fail out of sight, can someone learn that it failed and why from what it records or reports? | `runs continuously`, `holds persistent state` |
 | A12 | Resilience | Where a dependency or part can fail, is the failure contained, surfaced, and recoverable rather than spreading or passing silently? | `runs continuously`, `crosses a trust boundary` |
 | A13 | Data Management | Where state outlives a run, does each item have one authoritative owner, enforced integrity, a safe way to change shape, and a way back after loss? | `holds persistent state` |
 | A14 | API & Integration Design | Where another program, agent, or team depends on an interface, is its contract explicit and able to change without silently breaking them? | `has external consumers`, `is consumed by an agent` |
 | A15 | Accessibility | Where people use an interface, can those relying on keyboard, assistive technology, or adjusted display settings complete the core tasks? | `has a UI` |
 | A16 | Documentation & Knowledge | Where anyone relies on memory or explanation to use or change it, is the needed knowledge written down, findable, and true? | `always` |
-| A17 | Deployment & Operations | Where it is installed, deployed, or kept running, can a known state be reproduced, upgraded, and rolled back? | `runs continuously`, `holds persistent state` |
+| A17 | Deployment & Operations | Where it is installed, deployed, or kept running, can a known state be reproduced, upgraded, and rolled back? | `runs continuously`, `holds persistent state`, `has external consumers` |
 | A18 | Extensibility | Where variation or third-party additions are an actual requirement, can they be added at a defined seam without editing the core? | `has external consumers`, `is consumed by an agent` |
 | A19 | Privacy & Compliance | Where personal or regulated data is handled, is each collection, flow, retention, and disclosure justified and controllable? | `holds persistent state`, `crosses a trust boundary` |
 | A20 | Product Fit | Does what is built or proposed solve a real need at a complexity and upkeep its purpose justifies? | `always` |
@@ -55,7 +55,7 @@ Use this reference during Phase 2 after completing shallow read-only recon (Phas
   - Ask every decision whose prerequisites are already settled in one numbered
     round, each with a recommended default.
   - Look up inspectable facts yourself — ask only for user decisions and intent.
-  - Recompute open branches after each reply and stop once the frontier is empty.
+  - Stop Deep mode once no remaining open answer would change scope, constraints, or a verdict.
 
 ## Provisional Plan Template
 
@@ -74,6 +74,3 @@ Present this compact summary before Phase 3 deep-reading:
 
 Reply to confirm, adjust scope/constraints, or switch to Deep grilling.
 ```
-
-Scope is **provisional**: Phase 3 may reopen any `Don't apply` aspect if
-concrete evidence uncovers material risk.

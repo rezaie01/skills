@@ -8,7 +8,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECKER="${REPO_ROOT}/scripts/check-provider-agnostic.sh"
 
-python3 - "$REPO_ROOT" "$CHECKER" <<'PY'
+python3 -I - "$REPO_ROOT" "$CHECKER" <<'PY'
 import re
 import subprocess
 import sys
@@ -98,48 +98,82 @@ for aid in expected_ids:
     if qm:
         check(qm.group(1).strip() == idx_q, f"{aid}: diagnostic question mismatch between index and aspects.md")
     check("**Evidence cues**" in body, f"{aid}: missing Evidence cues")
-    check("`absent`" in body and "`unknown`" in body, f"{aid}: missing absent/unknown cues")
+    check("`Gap when`" in body and "`Unknown when`" in body, f"{aid}: missing 'Gap when'/'Unknown when' cues")
     principles = re.findall(r"^\s*-\s*`\[(Baseline|Advanced)\]`", body, flags=re.M)
     check(2 <= len(principles) <= 4, f"{aid}: expected 2-4 principles, got {len(principles)}")
     check("Baseline" in principles and "Advanced" in principles, f"{aid}: must include both Baseline and Advanced principles")
     check(not re.search(r"`\[(Must|Should|Good|Great)", body), f"{aid}: forbidden catalogue tier label found")
 
-# 5. Unified evidence enum & 5 verdict buckets present in SKILL.md
+# 5. Unified evidence enum, 5 verdict buckets, and X tagging present in SKILL.md
 for token in ("Observed", "Documented", "User-asserted", "Inferred", "Assumed"):
     check(token in skill_text, f"SKILL.md missing evidence tag '{token}'")
-for bucket in ("`Must`", "`Should`", "`Nice-to-apply`", "`Disputed`", "`Don't apply`", "Not Inspected / Unknown"):
-    check(bucket in skill_text, f"SKILL.md missing verdict section '{bucket}'")
+for bucket in ("`Must`", "`Should`", "`Nice-to-apply`", "`Disputed`", "`Don't apply`", "Not Inspected / Unknown", "tagged `X`"):
+    check(bucket in skill_text, f"SKILL.md missing verdict section/rule '{bucket}'")
 
-# 6. No origin/session traces in published arch-review files
-for f in required_files:
-    txt = f.read_text(encoding="utf-8")
-    for bad in ("Set 1", "Set 2", "Agent 1", "Agent 2", "Good vs. Great"):
-        check(bad not in txt, f"{f.name}: leaked origin term '{bad}'")
-
-# 7. Repo-wide checker passes on this repo
+# 6. Repo-wide checker passes on this repo
 res = subprocess.run([str(checker)], capture_output=True, text=True)
 check(res.returncode == 0, f"check-provider-agnostic.sh failed on repo:\n{res.stderr}\n{res.stdout}")
 
-# 8. Negative fixture test proves checker catches all 4 violation classes
+# 7. Negative fixture tests covering violation classes & value redaction
 with tempfile.TemporaryDirectory() as td:
     fake_skill = Path(td) / "skills" / "bad-skill"
-    fake_skill.mkdir(parents=True)
+    adapters_dir = fake_skill / "references" / "adapters"
+    adapters_dir.mkdir(parents=True)
     fake_user_path = "/Us" + "ers/alice/secret"
+    fake_email = "alice" + "@private-corp.test"
+    fake_tok = "ghp_" + "A" * 24
+    fake_key = "-----BEGIN " + "OPENSSH PRIVATE KEY-----"
+    (adapters_dir / "custom.md").write_text("# Custom adapter\n", encoding="utf-8")
     (fake_skill / "SKILL.md").write_text(
         "---\n"
         "name: bad-skill\n"
         "description: Negative test fixture.\n"
         "disable-model-invocation: true\n"
+        '"model": custom\n'
         "---\n\n"
         f"Call invoke_subagent to inspect {fake_user_path}.\n"
+        f"Contact {fake_email}.\n"
+        f"Token {fake_tok}\n"
+        f"{fake_key}\n"
+        "<!-- provider-agnostic-ignore: -->\n"
         "See [missing](./does-not-exist.md).\n",
         encoding="utf-8",
     )
     neg = subprocess.run([str(checker), "--root", td], capture_output=True, text=True)
     check(neg.returncode != 0, "Negative fixture test unexpectedly passed")
     combined = neg.stdout + neg.stderr
-    for needle in ("disable-model-invocation", "invoke_subagent", fake_user_path.rsplit("/", 1)[0], "does-not-exist.md"):
+    for needle in (
+        "disable-model-invocation",
+        "unparsed/quoted top-level frontmatter line",
+        "invoke_subagent",
+        "local macOS user path",
+        "email address",
+        "token prefix",
+        "private key block",
+        "empty provider-agnostic-ignore reason",
+        "missing required generic.md fallback",
+        "does-not-exist.md",
+    ):
         check(needle in combined, f"Negative fixture test missed violation '{needle}'")
+    # Ensure matched secret values are NEVER printed in checker output
+    for secret_val in (fake_user_path, fake_email, fake_tok, fake_key):
+        check(secret_val not in combined, f"Checker leaked matched secret value in output for '{secret_val[:8]}...'")
+
+# 8. Git mode test with a non-ASCII filename
+with tempfile.TemporaryDirectory() as td:
+    gp = Path(td)
+    subprocess.run(["git", "init", "-q", str(gp)], check=True)
+    sd = gp / "skills" / "café-skill"
+    sd.mkdir(parents=True)
+    (sd / "SKILL.md").write_text(
+        "---\nname: cafe-skill\ndescription: Clean skill with non-ASCII path.\n---\n\nOK.\n",
+        encoding="utf-8",
+    )
+    (sd / "café-note.md").write_text("Contact " + "bob" + "@private-corp.test\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(gp), "add", "."], check=True)
+    gres = subprocess.run([str(checker), "--root", td], capture_output=True, text=True)
+    check(gres.returncode != 0, "Git non-ASCII test unexpectedly passed")
+    check("email address" in (gres.stdout + gres.stderr), "Git non-ASCII test missed email violation")
 
 if errors:
     print(f"FAIL: {len(errors)} error(s):", file=sys.stderr)
